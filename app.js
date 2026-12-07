@@ -1,27 +1,242 @@
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const video=$('#video'), placeholder=$('#cameraPlaceholder'), status=$('#camStatus');
-let stream=null,facing='user',shots=[],style='korean',frameColor='#f7cbd8',filter='none',layout='strip',stickers=[];
-const filters={none:'none',mono:'grayscale(1)',warm:'sepia(.25) saturate(1.25)',film:'sepia(.35) contrast(1.12) saturate(.8)',fade:'contrast(.85) brightness(1.1) saturate(.75)'};
-async function startCamera(){try{if(stream)stream.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=stream;video.style.display='block';placeholder.style.display='none';status.textContent='CAMERA LIVE'}catch(e){status.textContent='CAMERA ERROR';alert('Камер ашиглахын тулд HTTPS сайт дээр нээгээд зөвшөөрөл өгнө үү.');}}
-$('#startCamera').onclick=startCamera;
-$('#flipBtn').onclick=()=>{facing=facing==='user'?'environment':'user';if(stream)startCamera()};
-function updateCount(){$('#shotCount').textContent=`${shots.length} / ${layout==='six'?6:layout==='duo'?2:4}`;renderThumbs();renderPreview()}
-function takeShot(){if(!stream){alert('Эхлээд камераа асаана уу.');return}const c=document.createElement('canvas');c.width=video.videoWidth||1280;c.height=video.videoHeight||720;c.getContext('2d').drawImage(video,0,0,c.width,c.height);shots.push(c.toDataURL('image/jpeg',.92));const max=layout==='six'?6:layout==='duo'?2:4;if(shots.length>max)shots=shots.slice(-max);updateCount()}
-async function capture(){let n=Number($('#timer').value);const cd=$('#countdown');if(n){for(let i=n;i>0;i--){cd.textContent=i;await new Promise(r=>setTimeout(r,1000))}cd.textContent=''}takeShot()}
-$('#captureBtn').onclick=capture;
-$('#captureSet').onclick=async()=>{const max=layout==='six'?6:layout==='duo'?2:4;for(let i=0;i<max;i++){await capture();if(i<max-1)await new Promise(r=>setTimeout(r,650))}};
-function renderThumbs(){const max=4;$('#thumbs').innerHTML=Array.from({length:max},(_,i)=>shots[i]?'<img src="'+shots[i]+'" alt="Shot '+(i+1)+'">':'<div class="thumb-empty">0'+(i+1)+'</div>').join('')}
-function renderPreview(){const frame=$('#printFrame'),photos=$('#printPhotos');frame.style.background=frameColor;frame.style.color=['#222229','#29232a'].includes(frameColor)?'#fff':'#29232a';frame.className='print-frame '+style;const max=layout==='six'?6:layout==='duo'?2:4;photos.style.gridTemplateColumns=layout==='grid'?'1fr 1fr':'1fr';photos.innerHTML=Array.from({length:max},(_,i)=>'<div class="photo-slot">'+(shots[i]?'<img src="'+shots[i]+'" style="filter:'+filters[filter]+'">':'0'+(i+1))+'</div>').join('');photos.querySelectorAll('.photo-slot').forEach(el=>el.style.height=layout==='grid'?'90px':layout==='six'?'72px':layout==='duo'?'145px':'88px');$('#printCaption').textContent=$('#caption').value||' ';$('#printStickers').textContent=stickers.join(' ');$('#printStickers').style.color=['#222229','#29232a'].includes(frameColor)?'#f6c7d6':'#9d536d'}
-$$('.style-card').forEach(b=>b.onclick=()=>{$$('.style-card').forEach(x=>x.classList.remove('active'));b.classList.add('active');style=b.dataset.style;renderPreview()});
-$$('.swatch').forEach(b=>b.onclick=()=>setColor(b.dataset.color,b));
-function setColor(c,el){frameColor=c;$$('.swatch').forEach(x=>x.classList.remove('selected'));if(el)el.classList.add('selected');renderPreview()}
-$('#customColor').oninput=e=>setColor(e.target.value);
-$$('.filter-chip').forEach(b=>b.onclick=()=>{$$('.filter-chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');filter=b.dataset.filter;renderPreview()});
-$$('.sticker').forEach(b=>b.onclick=()=>{stickers.push(b.dataset.sticker);if(stickers.length>5)stickers.shift();renderPreview()});
-$('#caption').oninput=renderPreview;
-$$('.layout-btn').forEach(b=>b.onclick=()=>{$$('.layout-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');layout=b.dataset.layout;shots=[];updateCount()});
-$('#resetBtn').onclick=()=>{shots=[];stickers=[];filter='none';layout='strip';style='korean';frameColor='#f7cbd8';$('#caption').value='PUZE MOMENTS';$$('.style-card').forEach(x=>x.classList.toggle('active',x.dataset.style==='korean'));$$('.filter-chip').forEach(x=>x.classList.toggle('active',x.dataset.filter==='none'));$$('.layout-btn').forEach(x=>x.classList.toggle('active',x.dataset.layout==='strip'));$$('.swatch').forEach(x=>x.classList.toggle('selected',x.dataset.color===frameColor));updateCount()};
-function loadImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
-$('#downloadBtn').onclick=async()=>{if(!shots.length){alert('Эхлээд зураг аваарай.');return}const max=layout==='six'?6:layout==='duo'?2:4,grid=layout==='grid',w=grid?900:600,pad=42,gap=18,photoH=grid?420:layout==='six'?300:layout==='duo'?690:420,cols=grid?2:1,rows=grid?2:max;const c=document.createElement('canvas');c.width=w;c.height=pad*2+rows*photoH+(rows-1)*gap+135;const x=c.getContext('2d');x.fillStyle=frameColor;x.fillRect(0,0,c.width,c.height);for(let i=0;i<max;i++){const col=grid?i%2:0,row=grid?Math.floor(i/2):i,xx=pad+col*((w-pad*2-gap)/2+gap),yy=pad+row*(photoH+gap),ww=grid?(w-pad*2-gap)/2:w-pad*2;if(shots[i]){const im=await loadImage(shots[i]);const scale=Math.max(ww/im.width,photoH/im.height),sw=ww/scale,sh=photoH/scale,sx=(im.width-sw)/2,sy=(im.height-sh)/2;x.save();x.filter=filters[filter];x.drawImage(im,sx,sy,sw,sh,xx,yy,ww,photoH);x.restore()}else{x.fillStyle='#d7d3d4';x.fillRect(xx,yy,ww,photoH)}}x.fillStyle=['#222229','#29232a'].includes(frameColor)?'#fff':'#29232a';x.textAlign='center';x.font='italic 34px Georgia';x.fillText($('#caption').value||' ',w/2,c.height-82);x.font='16px monospace';x.fillText('PUZE  •  PHOTO BOOTH',w/2,c.height-42);x.textAlign='right';x.font='35px sans-serif';x.fillText(stickers.join(' '),w-pad,c.height-130);const a=document.createElement('a');a.download='puze-photo-strip.png';a.href=c.toDataURL('image/png');a.click()};
-renderThumbs();renderPreview();
-if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+const SHOTS = 4;
+const FRAME_W = 600;
+const FRAME_H = 800;
+const SIDE = 36;
+const TOP = 84;
+const GAP = 98;
+const STRIP_W = FRAME_W + 2 * SIDE;
+const STRIP_H = 2 * TOP + SHOTS * FRAME_H + (SHOTS - 1) * GAP;
+
+const LOOK = {
+  paper: [236, 224, 200],
+  paperTexture: 2,
+  sharpen: 0.8,
+  filter: { sepia: 0.45, contrast: 1.55, brightness: 0.9 },
+  edge: { width: 4.5, inset: 1.5, corner: 5 },
+};
+
+const LUMA = [0.2126, 0.7152, 0.0722];
+const SEPIA = [0.393 + 0.769 + 0.189, 0.349 + 0.686 + 0.168, 0.272 + 0.534 + 0.131];
+const CAMERA_ERRORS = {
+  NotAllowedError: 'Camera access is blocked. Allow it for this site in your browser settings, then try again.',
+  NotFoundError: 'No camera was found on this device.',
+  NotReadableError: 'The camera is being used by another app. Close that app, then try again.',
+};
+
+const $ = (id) => document.getElementById(id);
+const ui = {
+  video: $('video'), countdown: $('countdown'), flash: $('flash'), dots: $('dots'),
+  shutter: $('shutter'), strip: $('strip'), download: $('download'), message: $('message'),
+};
+let stream = null;
+let busy = false;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+const smoothstep = (t) => clamp(t, 0, 1) ** 2 * (3 - 2 * clamp(t, 0, 1));
+const show = (view) => { document.body.dataset.view = view; };
+
+async function startCamera() {
+  show('camera');
+  ui.shutter.disabled = true;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access requires HTTPS. Open this site using its secure GitHub Pages link.');
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } },
+    });
+    ui.video.srcObject = stream;
+    await ui.video.play();
+    ui.shutter.disabled = false;
+  } catch (error) {
+    stopCamera();
+    ui.message.textContent = error.name === 'Error' ? error.message : (CAMERA_ERRORS[error.name] ?? 'The camera could not be started. Check browser camera permissions and try again.');
+    show('error');
+  }
+}
+
+function stopCamera() {
+  stream?.getTracks().forEach((track) => track.stop());
+  stream = null;
+  ui.video.srcObject = null;
+}
+
+async function runSession() {
+  if (busy || !stream) return;
+  busy = true;
+  ui.shutter.disabled = true;
+  try {
+    const sheet = makePaper();
+    for (let shot = 0; shot < SHOTS; shot++) {
+      await countdown();
+      const frame = captureFrame();
+      flash();
+      ui.dots.children[shot].classList.add('done');
+      await sleep(50);
+      developFrame(frame, sheet, SIDE, TOP + shot * (FRAME_H + GAP));
+      await sleep(450);
+    }
+    const canvas = Object.assign(document.createElement('canvas'), { width: STRIP_W, height: STRIP_H });
+    canvas.getContext('2d').putImageData(sheet, 0, 0);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Could not create the photo strip. Please try again.');
+    stopCamera();
+    const url = URL.createObjectURL(blob);
+    ui.strip.src = url;
+    ui.download.href = url;
+    ui.download.download = `photobooth-${timestamp()}.png`;
+    await ui.strip.decode();
+    show('result');
+  } catch (error) {
+    ui.message.textContent = error.message || 'Something went wrong. Please try again.';
+    show('error');
+    stopCamera();
+  } finally {
+    busy = false;
+  }
+}
+
+async function countdown() {
+  for (let count = 3; count > 0; count--) {
+    ui.countdown.textContent = count;
+    ui.countdown.animate({ opacity: [0, 1], transform: ['scale(1.3)', 'scale(1)'] }, { duration: 250, easing: 'ease-out' });
+    await sleep(1000);
+  }
+  ui.countdown.textContent = '';
+}
+
+function flash() {
+  const peak = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.2 : 0.85;
+  ui.flash.animate({ opacity: [peak, 0] }, { duration: 450, easing: 'ease-out' });
+}
+
+function captureFrame() {
+  const { videoWidth, videoHeight } = ui.video;
+  if (!videoWidth || !videoHeight) throw new Error('Camera is not ready. Please try again.');
+  const cropW = Math.min(videoWidth, (videoHeight * FRAME_W) / FRAME_H);
+  const cropH = (cropW * FRAME_H) / FRAME_W;
+  const canvas = Object.assign(document.createElement('canvas'), { width: FRAME_W, height: FRAME_H });
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.setTransform(-1, 0, 0, 1, FRAME_W, 0);
+  ctx.drawImage(ui.video, (videoWidth - cropW) / 2, (videoHeight - cropH) / 2, cropW, cropH, 0, 0, FRAME_W, FRAME_H);
+  return ctx.getImageData(0, 0, FRAME_W, FRAME_H);
+}
+
+function retake() {
+  if (ui.download.href.startsWith('blob:')) URL.revokeObjectURL(ui.download.href);
+  ui.download.removeAttribute('href');
+  ui.strip.removeAttribute('src');
+  for (const dot of ui.dots.children) dot.classList.remove('done');
+  startCamera();
+}
+
+function timestamp() {
+  const now = new Date();
+  const pad = (number) => String(number).padStart(2, '0');
+  return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+}
+
+function makePaper() {
+  const sheet = new ImageData(STRIP_W, STRIP_H);
+  const mottle = smoothNoise(STRIP_W, STRIP_H, 40);
+  for (let i = 0, out = 0; i < mottle.length; i++, out += 4) {
+    const shade = LOOK.paperTexture * (Math.random() - 0.5 + mottle[i] / 2);
+    for (let c = 0; c < 3; c++) sheet.data[out + c] = LOOK.paper[c] + shade;
+    sheet.data[out + 3] = 255;
+  }
+  return sheet;
+}
+
+function developFrame(frame, sheet, left, top) {
+  const w = frame.width, h = frame.height;
+  const { sepia, contrast, brightness } = LOOK.filter;
+  const tone = SEPIA.map((channel) => 1 - sepia + sepia * channel);
+  const edge = frameEdge(w, h);
+  const grey = sharpen(greyscale(frame.data, w, h), w, h);
+  for (let y = 0, i = 0; y < h; y++) {
+    let out = ((top + y) * sheet.width + left) * 4;
+    for (let x = 0; x < w; x++, i++, out += 4) {
+      for (let c = 0; c < 3; c++) {
+        let v = Math.min(1, grey[i] * tone[c]);
+        v = clamp((v - 0.5) * contrast + 0.5, 0, 1);
+        v = Math.min(1, v * brightness) * (1 - edge.shade[i]) * 255;
+        sheet.data[out + c] += (v - sheet.data[out + c]) * edge.cover[i];
+      }
+    }
+  }
+}
+
+function greyscale(rgba, w, h) {
+  const grey = new Float32Array(w * h);
+  for (let i = 0, p = 0; i < grey.length; i++, p += 4) grey[i] = (rgba[p] * LUMA[0] + rgba[p + 1] * LUMA[1] + rgba[p + 2] * LUMA[2]) / 255;
+  return grey;
+}
+
+function sharpen(grey, w, h) {
+  const sharp = new Float32Array(grey.length);
+  for (let y = 0, i = 0; y < h; y++) {
+    const rows = [Math.max(y - 1, 0) * w, y * w, Math.min(y + 1, h - 1) * w];
+    for (let x = 0; x < w; x++, i++) {
+      const l = Math.max(x - 1, 0), r = Math.min(x + 1, w - 1);
+      let around = 0;
+      for (const row of rows) around += grey[row + l] + grey[row + x] + grey[row + r];
+      sharp[i] = clamp(grey[i] + LOOK.sharpen * (grey[i] - around / 9), 0, 1);
+    }
+  }
+  return sharp;
+}
+
+function smoothNoise(w, h, cell) {
+  const columns = Math.ceil(w / cell) + 2;
+  const grid = Float32Array.from({ length: columns * (Math.ceil(h / cell) + 2) }, () => Math.random() * 2 - 1);
+  const noise = new Float32Array(w * h);
+  for (let y = 0, i = 0; y < h; y++) {
+    const row = Math.floor(y / cell), ty = smoothstep(y / cell - row);
+    for (let x = 0; x < w; x++, i++) {
+      const g = row * columns + Math.floor(x / cell), tx = smoothstep((x / cell) % 1);
+      const upper = grid[g] + (grid[g + 1] - grid[g]) * tx;
+      const lower = grid[g + columns] + (grid[g + columns + 1] - grid[g + columns]) * tx;
+      noise[i] = upper + (lower - upper) * ty;
+    }
+  }
+  return noise;
+}
+
+function wobble(length) {
+  const waves = [[61, .4], [17, .25], [4.3, .15], [1.5, .12], [.9, .08]]
+    .map(([scale, weight]) => [scale * (.8 + .4 * Math.random()), weight, Math.random() * 2 * Math.PI]);
+  return Float32Array.from({ length }, (_, i) => waves.reduce((sum, [scale, weight, phase]) => sum + weight * Math.sin(i / scale + phase), 0));
+}
+
+function frameEdge(w, h) {
+  const { width, inset, corner } = LOOK.edge;
+  const band = Math.ceil(2 * inset + 1.6 * width);
+  const cover = new Float32Array(w * h).fill(1), shade = new Float32Array(w * h);
+  const [top, bottom, left, right] = [w, w, h, h].map((length) => {
+    const drift = wobble(length), spread = wobble(length), fade = wobble(length), dark = .3 + .6 * Math.random();
+    return {
+      depth: (at, distance) => distance - inset * (1 + drift[at]),
+      line: (at, depth) => dark * (.6 + .4 * fade[at]) * (1 - smoothstep(depth / (width * (1 + .6 * spread[at])))),
+    };
+  });
+  for (let y = 0; y < h; y++) {
+    const core = y >= band && y < h - band;
+    for (let x = 0; x < w; x++) {
+      if (core && x === band) x = w - band;
+      const t = top.depth(x, y + .5), b = bottom.depth(x, h - y - .5);
+      const l = left.depth(y, x + .5), r = right.depth(y, w - x - .5);
+      const v = Math.min(t, b), s = Math.min(l, r);
+      const inside = v < corner && s < corner ? corner - Math.hypot(corner - v, corner - s) : Math.min(v, s);
+      cover[y * w + x] = clamp(inside / 1.5 + .5, 0, 1);
+      shade[y * w + x] = Math.max(top.line(x, t), bottom.line(x, b), left.line(y, l), right.line(y, r));
+    }
+  }
+  return { cover, shade };
+}
+
+ui.dots.replaceChildren(...Array.from({ length: SHOTS }, () => document.createElement('i')));
+ui.shutter.addEventListener('click', runSession);
+$('print').addEventListener('click', () => window.print());
+$('retake').addEventListener('click', retake);
+$('retry').addEventListener('click', startCamera);
+startCamera();
