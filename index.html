@@ -1,41 +1,47 @@
 <!doctype html>
-<html lang="en">
+<html lang="mn">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0a09">
-  <meta name="description" content="A simple vintage four-shot photo booth. Take four photos and download or print your photo strip.">
-  <title>Photobooth</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101014"><meta name="description" content="PUZE — your personal photo booth studio">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<title>PUZE — Photo Booth Studio</title><link rel="stylesheet" href="styles.css">
 </head>
-<body data-view="camera">
-  <main>
-    <section class="camera">
-      <div class="viewfinder">
+<body>
+<header class="topbar">
+  <a class="brand" href="#"><span class="brand-mark">P</span><span>PUZE<small>PHOTO BOOTH STUDIO</small></span></a>
+  <div class="top-actions"><span class="live-dot">STUDIO READY</span><button class="icon-btn" id="flipBtn" title="Камер солих">↻</button></div>
+</header>
+<main class="app-shell">
+  <section class="intro"><div><p class="eyebrow">YOUR MOMENT, YOUR STYLE</p><h1>Make it <em>memorable.</em></h1><p class="sub">Өөрийн өнгө төрхтэй photo strip бүтээгээрэй.</p></div><div class="edition">VOL. 01<br><b>PUZE ORIGINAL</b></div></section>
+  <div class="studio-grid">
+    <section class="camera-panel panel">
+      <div class="panel-head"><div><span class="eyebrow">01 / CAPTURE</span><h2>Camera studio</h2></div><span class="cam-status" id="camStatus">CAMERA OFF</span></div>
+      <div class="camera-wrap">
         <video id="video" autoplay playsinline muted></video>
-        <div id="countdown" class="countdown" aria-live="assertive"></div>
-        <div id="flash" class="flash"></div>
+        <div class="camera-placeholder" id="cameraPlaceholder"><div class="camera-symbol">◎</div><b>Your camera, your moment.</b><span>Камераа асаагаад зургаа аваарай</span><button class="primary-btn" id="startCamera">Enable camera ↗</button></div>
+        <div class="camera-overlay"><span>PUZE / LIVE</span><span id="shotCount">0 / 4</span></div>
+        <div class="countdown" id="countdown"></div>
       </div>
-      <div id="dots" class="dots" aria-hidden="true"></div>
-      <p class="hint">Get ready · Four shots</p>
-      <button id="shutter" class="shutter" type="button" aria-label="Take four photos" disabled></button>
+      <div class="capture-controls"><label class="select-label">TIMER<select id="timer"><option value="0">OFF</option><option value="3">3 SEC</option><option value="5">5 SEC</option><option value="10">10 SEC</option></select></label><button class="shutter" id="captureBtn" aria-label="Зураг авах"><span></span></button><button class="secondary-btn" id="captureSet">4 SHOTS ↗</button></div>
+      <div class="thumbs" id="thumbs"><div class="thumb-empty">01</div><div class="thumb-empty">02</div><div class="thumb-empty">03</div><div class="thumb-empty">04</div></div>
+      <p class="hint">Зураг зөвхөн таны төхөөрөмж дээр боловсруулагдана.</p>
     </section>
-
-    <section class="result">
-      <img id="strip" alt="Your photo strip">
-      <div class="actions">
-        <a id="download" class="button primary" download>Download</a>
-        <button id="print" class="button" type="button">Print</button>
-        <button id="retake" class="button quiet" type="button">Retake</button>
-      </div>
+    <section class="custom-panel panel">
+      <div class="panel-head"><div><span class="eyebrow">02 / CUSTOMIZE</span><h2>Make it yours</h2></div><button class="text-btn" id="resetBtn">RESET ↺</button></div>
+      <div class="control-section"><div class="section-title">CHOOSE YOUR VIBE <span>STYLE</span></div><div class="style-grid">
+        <button class="style-card active" data-style="korean"><span class="style-preview pink">♡</span><b>Korean</b><small>Soft & cute</small></button>
+        <button class="style-card" data-style="retro"><span class="style-preview retro">✳</span><b>Retro film</b><small>Vintage mood</small></button>
+        <button class="style-card" data-style="luxury"><span class="style-preview black">P</span><b>Luxury</b><small>Clean & bold</small></button>
+        <button class="style-card" data-style="pastel"><span class="style-preview rainbow">✿</span><b>Pastel</b><small>Colorful days</small></button>
+      </div></div>
+      <div class="control-section"><div class="section-title">FRAME COLOR <span>COLOR</span></div><div class="swatches" id="swatches"><button class="swatch selected" data-color="#f7cbd8" style="--sw:#f7cbd8" aria-label="Pink"></button><button class="swatch" data-color="#f4eee4" style="--sw:#f4eee4"></button><button class="swatch" data-color="#222229" style="--sw:#222229"></button><button class="swatch" data-color="#c8d8ed" style="--sw:#c8d8ed"></button><button class="swatch" data-color="#c9d9c5" style="--sw:#c9d9c5"></button><button class="swatch" data-color="#e8d9f2" style="--sw:#e8d9f2"></button><input type="color" id="customColor" value="#f7cbd8" title="Өөр өнгө"></div></div>
+      <div class="control-section"><div class="section-title">PHOTO FILTER <span>LOOK</span></div><div class="filter-row" id="filters"><button class="filter-chip active" data-filter="none">Original</button><button class="filter-chip" data-filter="mono">B&W</button><button class="filter-chip" data-filter="warm">Warm</button><button class="filter-chip" data-filter="film">Film</button><button class="filter-chip" data-filter="fade">Fade</button></div></div>
+      <div class="control-section"><div class="section-title">DECORATE <span>EXTRAS</span></div><div class="sticker-row"><button class="sticker" data-sticker="♡">♡</button><button class="sticker" data-sticker="✦">✦</button><button class="sticker" data-sticker="★">★</button><button class="sticker" data-sticker="୨୧">୨୧</button><button class="sticker" data-sticker="☺">☺</button><button class="sticker" data-sticker="✿">✿</button><button class="sticker" data-sticker="☁">☁</button></div><label class="field-label">YOUR CAPTION<input id="caption" maxlength="36" placeholder="a little moment..." value="PUZE MOMENTS"></label></div>
+      <div class="control-section"><div class="section-title">LAYOUT <span>FORMAT</span></div><div class="layout-options"><button class="layout-btn active" data-layout="strip">▯ <span>4 CUT</span></button><button class="layout-btn" data-layout="grid">▦ <span>2 × 2</span></button><button class="layout-btn" data-layout="duo">▯ <span>2 CUT</span></button><button class="layout-btn" data-layout="six">▤ <span>6 CUT</span></button></div></div>
     </section>
-
-    <section class="error" role="alert">
-      <p id="message"></p>
-      <button id="retry" class="button" type="button">Try again</button>
-    </section>
-  </main>
-</body>
-</html>
+  </div>
+  <section class="preview-panel panel"><div class="panel-head"><div><span class="eyebrow">03 / YOUR CREATION</span><h2>Print preview</h2></div><span class="preview-note">LIVE PREVIEW</span></div><div class="preview-stage"><div class="print-frame" id="printFrame"><div class="print-photos" id="printPhotos"><div class="photo-slot">01</div><div class="photo-slot">02</div><div class="photo-slot">03</div><div class="photo-slot">04</div></div><div class="print-stickers" id="printStickers"></div><div class="print-caption" id="printCaption">PUZE MOMENTS</div><div class="print-brand">PUZE <span>•</span> PHOTO BOOTH</div></div></div><div class="export-row"><div><b>Your photo strip is ready.</b><small>High-quality PNG · Private & local</small></div><button class="primary-btn download-btn" id="downloadBtn">DOWNLOAD PNG ↓</button></div></section>
+</main>
+<footer><span>PUZE © 2026</span><span>MADE FOR YOUR MOMENTS</span><a href="https://github.com/" target="_blank" rel="noreferrer">BUILT WITH LOVE ↗</a></footer>
+<script src="app.js"></script>
+</body></html>
