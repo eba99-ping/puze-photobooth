@@ -31,3 +31,8 @@
   .camera-wrap{width:min(100%,560px);min-height:0;max-height:none;height:auto!important;aspect-ratio:3/4}
 }
 @media(min-width:801px){.camera-wrap{max-width:560px;min-height:0;max-height:760px}}
+
+/* Preserve the complete 3:4 camera frame in every print-preview slot */
+.photo-slot{height:auto!important;aspect-ratio:3/4;min-height:0;}
+.photo-slot img{display:block;width:100%;height:100%;object-fit:contain!important;object-position:center center;}
+@media(max-width:800px){.print-frame{width:min(82vw,420px)}.print-photos{gap:8px}.photo-slot{height:auto!important;aspect-ratio:3/4}}
