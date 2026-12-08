@@ -2,11 +2,41 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const video=$('#video'), placeholder=$('#cameraPlaceholder'), status=$('#camStatus');
 let stream=null,facing='user',shots=[],style='korean',frameColor='#f7cbd8',filter='none',layout='strip',stickers=[];
 const filters={none:'none',mono:'grayscale(1)',warm:'sepia(.25) saturate(1.25)',film:'sepia(.35) contrast(1.12) saturate(.8)',fade:'contrast(.85) brightness(1.1) saturate(.75)'};
-async function startCamera(){try{if(stream)stream.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=stream;video.muted=true;video.autoplay=true;video.playsInline=true;video.style.position='absolute';video.style.inset='0';video.style.width='100%';video.style.height='100%';video.style.maxWidth='none';video.style.objectFit='cover';video.style.objectPosition='center';video.style.transform=facing==='user'?'scaleX(-1) scale(1.5)':'scale(1.5)';video.style.display='block';placeholder.style.display='none';await video.play();status.textContent='CAMERA LIVE'}catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.style.display='none';placeholder.style.display='flex';status.textContent='CAMERA ERROR';alert('Камер ассангүй. Safari-ийн Camera permission болон HTTPS холболтоо шалгаад дахин оролдоно уу.');}}
+async function startCamera(){
+  try{
+    if(stream)stream.getTracks().forEach(t=>t.stop());
+    stream=await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}
+    });
+    video.srcObject=stream;video.muted=true;video.autoplay=true;video.playsInline=true;
+    video.style.display='block';placeholder.style.display='none';
+    await video.play();status.textContent='CAMERA LIVE';
+  }catch(e){
+    if(stream)stream.getTracks().forEach(t=>t.stop());
+    stream=null;video.srcObject=null;video.style.display='none';
+    placeholder.style.display='flex';status.textContent='CAMERA ERROR';
+    alert('Камер ассангүй. Safari-ийн Camera permission болон HTTPS холболтоо шалгаад дахин оролдоно уу.');
+  }
+}
 $('#startCamera').onclick=startCamera;
 $('#flipBtn').onclick=()=>{facing=facing==='user'?'environment':'user';if(stream)startCamera()};
 function updateCount(){$('#shotCount').textContent=`${shots.length} / ${layout==='six'?6:layout==='duo'?2:4}`;renderThumbs();renderPreview()}
-function takeShot(){if(!stream){alert('Эхлээд камераа асаана уу.');return}const c=document.createElement('canvas');c.width=video.videoWidth||1280;c.height=video.videoHeight||720;c.getContext('2d').drawImage(video,0,0,c.width,c.height);shots.push(c.toDataURL('image/jpeg',.92));const max=layout==='six'?6:layout==='duo'?2:4;if(shots.length>max)shots=shots.slice(-max);updateCount()}
+function takeShot(){
+  if(!stream||!video.videoWidth){alert('Эхлээд камераа асаана уу.');return}
+  const vw=video.videoWidth,vh=video.videoHeight,targetRatio=3/4;
+  let cropW=vw,cropH=vh;
+  if(vw/vh>targetRatio)cropW=vh*targetRatio;else cropH=vw/targetRatio;
+  const sx=(vw-cropW)/2,sy=(vh-cropH)/2;
+  const c=document.createElement('canvas');c.width=900;c.height=1200;
+  const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.translate(c.width,0);ctx.scale(-1,1);
+  ctx.drawImage(video,sx,sy,cropW,cropH,0,0,c.width,c.height);
+  shots.push(c.toDataURL('image/jpeg',.94));
+  const max=layout==='six'?6:layout==='duo'?2:4;
+  if(shots.length>max)shots=shots.slice(-max);
+  updateCount();
+}
 async function capture(){let n=Number($('#timer').value);const cd=$('#countdown');if(n){for(let i=n;i>0;i--){cd.textContent=i;await new Promise(r=>setTimeout(r,1000))}cd.textContent=''}takeShot()}
 $('#captureBtn').onclick=capture;
 $('#captureSet').onclick=async()=>{const max=layout==='six'?6:layout==='duo'?2:4;for(let i=0;i<max;i++){await capture();if(i<max-1)await new Promise(r=>setTimeout(r,650))}};
