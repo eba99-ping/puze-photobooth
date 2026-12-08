@@ -41,3 +41,8 @@
 #printPhotos{grid-auto-rows:auto!important;align-items:start!important}
 #printPhotos .photo-slot{width:100%;height:auto!important;min-height:0!important;aspect-ratio:3/4!important;align-self:start!important;overflow:hidden}
 #printPhotos .photo-slot img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;display:block}
+
+/* Prevent grid rows from compressing portrait photos */
+#printPhotos{grid-auto-rows:min-content!important;align-items:start!important;align-content:start!important}
+#printPhotos .photo-slot{display:block!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:3/4!important;align-self:start!important;overflow:hidden!important}
+#printPhotos .photo-slot img{display:block!important;width:100%!important;height:auto!important;aspect-ratio:3/4!important;object-fit:contain!important;object-position:center!important}
