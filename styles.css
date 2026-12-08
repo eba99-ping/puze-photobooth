@@ -13,3 +13,21 @@
 .print-frame[data-layout="six"] .photo-slot{height:clamp(78px,20vw,104px)!important}
 }
 @media(min-width:801px){.print-frame{width:250px}.print-frame[data-layout="strip"] .photo-slot{height:120px!important}}
+
+/* Large portrait camera viewfinder from the standalone photobooth */
+.camera-wrap{
+  width:100%;height:auto!important;aspect-ratio:3/4;
+  max-height:min(76dvh,760px);min-height:420px;
+  margin-inline:auto;background:#09090c;border-radius:10px;
+  overflow:hidden;position:relative;
+}
+.camera-wrap video{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  max-width:none!important;object-fit:cover!important;object-position:center!important;
+  transform:scaleX(-1)!important;
+}
+.camera-overlay{z-index:2}.countdown{z-index:3}
+@media(max-width:800px){
+  .camera-wrap{width:min(100%,560px);min-height:0;max-height:none;height:auto!important;aspect-ratio:3/4}
+}
+@media(min-width:801px){.camera-wrap{max-width:560px;min-height:0;max-height:760px}}
